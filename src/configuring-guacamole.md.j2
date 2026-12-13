@@ -1759,6 +1759,54 @@ disable verification with `ignore-cert`.
   display size updates will not be sent, and the desktop will remain at
   whatever size the SPICE server has configured. This parameter is optional.
 
+`secondary-monitors`
+: The maximum number of secondary monitors (in addition to the primary
+  monitor) that users may open for this connection. The default is 0, which
+  disables multi-monitor support. Guacamole supports at most four monitors in
+  total for a SPICE connection, so values higher than 3 are treated as 3.
+
+  When this is set, the "Multi-screen" section of the Guacamole menu offers an
+  "Add screen" button. Each additional screen opens in a new browser window,
+  which the browser may block as a pop-up until pop-ups are allowed for
+  Guacamole, and extends the remote desktop. Closing the window removes the
+  screen. The guest arranges the monitors in one row, left to right in the
+  order they were opened, aligned at the top, regardless of where their
+  windows are placed. The monitors together must also fit within 8192×8192
+  pixels, the largest display Guacamole can render: a screen that would make
+  the combined desktop wider or taller than that is not added, and its window
+  is closed. Multi-monitor support relies on display size updates, so it has
+  no effect if `disable-display-resize` is set to "true".
+
+  :::{important}
+  The guest must be able to activate additional monitors on request. In
+  practice this means a single QXL video device with several outputs and the
+  SPICE guest agent (`spice-vdagent`) running in the guest. Guests that use a
+  separate display device for each monitor, such as Windows guests configured
+  with several QXL devices or guests using virtio-gpu, are not supported: only
+  the first monitor will be shown.
+  :::
+
+  :::{important}
+  QXL composites all monitors into a single framebuffer, so its video memory
+  must hold the combined size of all monitors side by side. This memory is the
+  QXL `vgamem_mb` setting, not `ram_size` or `vram_size`. It needs roughly:
+
+  ```
+  vgamem_mb ≳ (total_width × total_height × 4 bytes) / 1 MiB + headroom
+  ```
+
+  For example, two 2560×1600 monitors form a 5120×1600 framebuffer (about
+  32 MiB), more than the common default of 16 MiB. If the memory is too small,
+  the guest cannot extend the desktop and mirrors the monitors instead.
+
+  On Proxmox VE, set the display memory explicitly, for example
+  `vga: qxl,memory=128` (`memory` maps to `vgamem_mb`). With libvirt, use
+  `<video><model type='qxl' vgamem='131072'/></video>` (in KiB). The largest
+  desktop Guacamole can render, 8192×8192 pixels, needs 256 MiB; 128 MiB
+  covers, for example, four 1920×1080 monitors (about 32 MiB) or two
+  3840×2160 monitors (about 64 MiB) with room to spare.
+  :::
+
 (spice-keyboard)=
 
 #### Keyboard settings
